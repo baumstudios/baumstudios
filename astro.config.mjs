@@ -8,23 +8,15 @@ export default defineConfig({
   build: {
     format: 'file'
   },
-  i18n: {
-    defaultLocale: 'en',
-    locales: ['en', 'hr'],
-    routing: {
-      prefixDefaultLocale: false
-    }
+  // Croatian is currently not published. The translation (src/i18n/hr.json), the
+  // page (src/pages/_hr, ignored by Astro because of the underscore) and the
+  // language switcher components are kept in the repo for later use.
+  // Old Croatian links go to the English homepage.
+  redirects: {
+    '/hr': '/'
   },
   integrations: [
     sitemap({
-      // Include all language versions
-      i18n: {
-        defaultLocale: 'en',
-        locales: {
-          en: 'en',
-          hr: 'hr'
-        }
-      },
       // Custom options
       changefreq: 'monthly',
       priority: 0.7,
@@ -32,7 +24,7 @@ export default defineConfig({
       // You can customize per page if needed
       serialize(item) {
         // Homepage gets higher priority
-        if (item.url === 'https://baumstudios.com/' || item.url === 'https://baumstudios.com/hr/') {
+        if (item.url === 'https://baumstudios.com/') {
           item.priority = 1.0;
           item.changefreq = 'weekly';
         }

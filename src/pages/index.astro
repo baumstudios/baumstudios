@@ -1,6 +1,5 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import LanguageSwitcher from '../components/LanguageSwitcherFast.astro';
 import VideoBackground from '../components/VideoBackground.astro';
 import { getLangFromUrl, useTranslations } from '../i18n/utils';
 
@@ -16,7 +15,6 @@ const videos = [
 ---
 
 <Layout>
-  <LanguageSwitcher />
   <VideoBackground videos={videos} />
 
   <div class="content-overlay">

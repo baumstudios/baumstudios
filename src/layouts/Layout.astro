@@ -41,9 +41,6 @@ const ogImageURL = new URL('/og-image.jpg', Astro.site || 'https://baumstudios.c
   <meta name="description" content={description}>
   <title>{title}</title>
   <link rel="canonical" href={canonicalURL} />
-  <link rel="alternate" hreflang="en" href="https://baumstudios.com/" />
-  <link rel="alternate" hreflang="hr" href="https://baumstudios.com/hr/" />
-  <link rel="alternate" hreflang="x-default" href="https://baumstudios.com/" />
   
   <!-- Open Graph / Facebook -->
   <meta property="og:type" content="website" />
@@ -175,7 +172,7 @@ const ogImageURL = new URL('/og-image.jpg', Astro.site || 'https://baumstudios.c
           "url": "https://baumstudios.com",
           "logo": "https://baumstudios.com/og-image.jpg"
         },
-        "inLanguage": ["en", "hr"]
+        "inLanguage": "en"
       },
       {
         "@type": "ProfessionalService",
