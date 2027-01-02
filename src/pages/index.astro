@@ -15,23 +15,17 @@ const videos = [
 ---
 
 <Layout>
-  <VideoBackground videos={videos} />
+  <VideoBackground videos={videos} nextLabel={t.site.nextVideo} />
 
   <div class="content-overlay">
-    <div class="scroll-indicator">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M9 6L15 12L9 18" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </div>
-
     <div class="tagline">
       <p class="tagline-text">{t.site.tagline}</p>
     </div>
 
     <div class="bottom-content">
       <div class="brand">
-        <h1 class="brand-title" data-video="1">{t.site.brandTitle}</h1>
-        <p class="brand-text" data-video="2">{t.site.brandText}</p>
+        <h1 class="brand-title">{t.site.brandTitle}</h1>
+        <p class="brand-text">{t.site.brandText}</p>
       </div>
 
       <div class="contact">
@@ -40,31 +34,4 @@ const videos = [
       </div>
     </div>
   </div>
-
-  <script>
-    const scrollContainer = document.querySelector('.video-scroll-container');
-    const brandTitle = document.querySelector('.brand-title');
-    const brandText = document.querySelector('.brand-text');
-
-    // Enable horizontal scrolling with mouse wheel
-    scrollContainer.addEventListener('wheel', (e) => {
-        e.preventDefault();
-        scrollContainer.scrollLeft += e.deltaY;
-    });
-
-    // Handle text switching based on scroll position
-    scrollContainer.addEventListener('scroll', () => {
-        const scrollPosition = scrollContainer.scrollLeft;
-        const containerWidth = scrollContainer.clientWidth;
-        
-        // If we're more than halfway through the first video
-        if (scrollPosition > containerWidth / 2) {
-            brandTitle.style.display = 'none';
-            brandText.style.display = 'block';
-        } else {
-            brandTitle.style.display = 'block';
-            brandText.style.display = 'none';
-        }
-    });
-  </script>
 </Layout>

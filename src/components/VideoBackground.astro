@@ -4,70 +4,156 @@ interface Props {
     id: string;
     title: string;
   }[];
+  nextLabel: string;
 }
 
-const { videos } = Astro.props;
+const { videos, nextLabel } = Astro.props;
+
+const videoUrl = (id: string) =>
+  `https://player.vimeo.com/video/${id}${id.includes('?') ? '&' : '?'}background=1&autoplay=1&loop=1&byline=0&title=0&muted=1`;
 ---
 
 <div class="video-background">
   <div class="video-scroll-container">
-    {videos.map((video, index) => {
-      // Handle video ID with or without hash parameter
-      const videoUrl = video.id.includes('?') 
-        ? `https://player.vimeo.com/video/${video.id}&background=1&autoplay=1&loop=1&byline=0&title=0&muted=1`
-        : `https://player.vimeo.com/video/${video.id}?background=1&autoplay=1&loop=1&byline=0&title=0&muted=1`;
-      
-      return (
-        <div class="video-wrapper">
-          <iframe 
-            src={videoUrl}
-            loading={index <= 1 ? "eager" : "lazy"}
-            title={video.title}
-            aria-label={video.title}
-            frameborder="0"
-            allow="autoplay; fullscreen; picture-in-picture"
-            allowfullscreen
-            webkitallowfullscreen
-            mozallowfullscreen
-          ></iframe>
-        </div>
-      );
-    })}
+    {videos.map((video, index) => (
+      <div class="video-wrapper">
+        {/* The first two load straight away, the rest just before they are needed */}
+        <iframe
+          src={index <= 1 ? videoUrl(video.id) : undefined}
+          data-src={index > 1 ? videoUrl(video.id) : undefined}
+          title={video.title}
+          frameborder="0"
+          allow="autoplay; fullscreen; picture-in-picture"
+          allowfullscreen
+          webkitallowfullscreen
+          mozallowfullscreen
+        ></iframe>
+      </div>
+    ))}
   </div>
 </div>
 
-<script>
-  // Intersection Observer for truly lazy loading videos beyond the first
-  const videoWrappers = document.querySelectorAll('.video-wrapper');
-  
-  const lazyLoadVideo = (entries, observer) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        const iframe = entry.target.querySelector('iframe');
-        if (iframe && iframe.dataset.src && !iframe.src) {
-          iframe.src = iframe.dataset.src;
-          observer.unobserve(entry.target);
-        }
-      }
-    });
-  };
+<div class="video-nav">
+  <button type="button" class="video-next" aria-label={nextLabel}>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <path d="M9 6L15 12L9 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </button>
+  <span class="video-counter"><span class="video-current">1</span> / {videos.length}</span>
+</div>
 
-  // Only observe videos after the first two
-  if ('IntersectionObserver' in window && videoWrappers.length > 2) {
-    const observer = new IntersectionObserver(lazyLoadVideo, {
-      rootMargin: '100px'
-    });
-    
-    videoWrappers.forEach((wrapper, index) => {
-      if (index > 1) {  // Skip first two videos
-        const iframe = wrapper.querySelector('iframe');
-        if (iframe && iframe.src) {
-          // Store the src and remove it for lazy loading
-          iframe.dataset.src = iframe.src;
-          iframe.removeAttribute('src');
-          observer.observe(wrapper);
+<script>
+  const AUTOPLAY_MS = 8000;
+  const FADE_MS = 400; // keep in sync with the .video-scroll-container transition
+
+  const container = document.querySelector<HTMLElement>('.video-scroll-container')!;
+  const slides = [...container.querySelectorAll<HTMLElement>('.video-wrapper')];
+  const counter = document.querySelector<HTMLElement>('.video-current')!;
+  const nextButton = document.querySelector<HTMLButtonElement>('.video-next')!;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let target = 0; // slide we are on or moving to
+  let settled = 0; // slide we last came to rest on
+  let method = 'swipe'; // what caused the current move
+  let autoplay: number | undefined;
+  let settleTimer: number | undefined;
+  let fadeTimer: number | undefined;
+
+  function load(index: number) {
+    const iframe = slides[index]?.querySelector('iframe');
+    if (iframe?.dataset.src) {
+      iframe.src = iframe.dataset.src;
+      delete iframe.dataset.src;
+    }
+  }
+
+  function goTo(index: number, by: string) {
+    if (index < 0 || index >= slides.length || index === target) return;
+    const wrapping = target === slides.length - 1 && index === 0;
+    target = index;
+    method = by;
+    load(index);
+    window.clearTimeout(fadeTimer);
+    container.classList.remove('is-fading');
+
+    const left = slides[index].offsetLeft;
+    if (reducedMotion.matches) {
+      container.scrollTo({ left, behavior: 'instant' });
+    } else if (wrapping) {
+      // Fade back to the start instead of rewinding through every video
+      container.classList.add('is-fading');
+      fadeTimer = window.setTimeout(() => {
+        container.scrollTo({ left: slides[target].offsetLeft, behavior: 'instant' });
+        container.classList.remove('is-fading');
+      }, FADE_MS);
+    } else {
+      container.scrollTo({ left, behavior: 'smooth' });
+    }
+  }
+
+  const next = (by: string) => goTo((target + 1) % slides.length, by);
+
+  // Any interaction hands control to the visitor for good
+  function stopAutoplay() {
+    window.clearInterval(autoplay);
+  }
+
+  container.addEventListener('scroll', () => {
+    const index = Math.round(container.scrollLeft / container.clientWidth);
+    counter.textContent = String(index + 1);
+    load(index);
+
+    window.clearTimeout(settleTimer);
+    settleTimer = window.setTimeout(() => {
+      target = index;
+      load(index + 1);
+      if (index !== settled) {
+        settled = index;
+        // Automatic changes are not reported, only ones the visitor made
+        if (method !== 'auto') {
+          (window as any).gtag?.('event', 'video_change', { method, video_number: index + 1 });
         }
       }
-    });
+      method = 'swipe';
+    }, 150);
+  });
+
+  container.addEventListener('pointerdown', () => {
+    stopAutoplay();
+    method = 'swipe';
+  });
+
+  nextButton.addEventListener('click', () => {
+    stopAutoplay();
+    next('arrow');
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+    e.preventDefault();
+    stopAutoplay();
+    goTo(target + (e.key === 'ArrowRight' ? 1 : -1), 'keyboard');
+  });
+
+  // One wheel gesture moves one video; sideways trackpad swipes scroll natively
+  let wheelActive = false;
+  let wheelTimer: number | undefined;
+  container.addEventListener('wheel', (e) => {
+    if (e.ctrlKey) return; // pinch zoom
+    stopAutoplay();
+    if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    window.clearTimeout(wheelTimer);
+    wheelTimer = window.setTimeout(() => { wheelActive = false; }, 150);
+    if (wheelActive) return;
+    wheelActive = true;
+    goTo(target + Math.sign(e.deltaY), 'wheel');
+  }, { passive: false });
+
+  if (!reducedMotion.matches) {
+    autoplay = window.setInterval(() => {
+      if (!document.hidden) next('auto');
+    }, AUTOPLAY_MS);
   }
 </script>
