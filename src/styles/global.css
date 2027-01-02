@@ -191,6 +191,13 @@ body {
     white-space: nowrap;
 }
 
+/* Keep the name clear of the diagonal tagline on tablets and small laptops */
+@media screen and (max-width: 1200px), screen and (max-height: 800px) {
+    .brand-title {
+        font-size: 2.5rem;
+    }
+}
+
 /* Mobile Styles */
 @media screen and (max-width: 768px) {
     .bottom-content {
@@ -272,5 +279,22 @@ body {
         left: 0.75rem;
         right: 0.75rem;
         width: calc(100% - 1.5rem);
+    }
+}
+
+/* Short screens, such as phones held sideways */
+@media screen and (max-height: 600px) {
+    .brand-title {
+        font-size: 1.2rem;
+    }
+
+    .brand-text {
+        font-size: 0.875rem;
+        line-height: 1.25;
+        max-width: 200px;
+    }
+
+    .tagline-text {
+        font-size: 0.875rem;
     }
 }
