@@ -30,8 +30,13 @@ body {
     overflow-y: hidden;
     scroll-snap-type: x mandatory;
     -webkit-overflow-scrolling: touch;
+    transition: opacity 0.4s ease;
     scrollbar-width: none;
     -ms-overflow-style: none;
+}
+
+.video-scroll-container.is-fading {
+    opacity: 0;
 }
 
 .video-scroll-container::-webkit-scrollbar {
@@ -48,6 +53,7 @@ body {
 }
 
 .video-wrapper iframe {
+    pointer-events: none; /* let swipes and the wheel reach the page */
     position: absolute;
     top: 50%;
     left: 50%;
@@ -101,7 +107,6 @@ body {
     font-weight: 400;
     margin: 0;
     line-height: 1.4;
-    display: none;
     max-width: 300px;
 }
 
